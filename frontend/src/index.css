@@ -1,0 +1,325 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom properties for theming */
+:root {
+  --color-primary: 139 92 246; /* purple-500 */
+  --color-primary-dark: 124 58 237; /* purple-600 */
+  --color-success: 34 197 94; /* green-500 */
+  --color-warning: 234 179 8; /* yellow-500 */
+  --color-danger: 239 68 68; /* red-500 */
+  --color-info: 59 130 246; /* blue-500 */
+}
+
+/* Base styles */
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  
+  body {
+    @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 dark:bg-gray-700 rounded-full;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-400 dark:bg-gray-600;
+  }
+}
+
+/* Component styles */
+@layer components {
+  /* Cards */
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6;
+  }
+  
+  .card-hover {
+    @apply card transition-shadow hover:shadow-md;
+  }
+  
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  
+  .btn-primary {
+    @apply btn bg-purple-500 text-white hover:bg-purple-600 focus:ring-purple-500;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600;
+  }
+  
+  .btn-danger {
+    @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-500;
+  }
+  
+  .btn-success {
+    @apply btn bg-green-500 text-white hover:bg-green-600 focus:ring-green-500;
+  }
+  
+  .btn-ghost {
+    @apply btn bg-transparent hover:bg-gray-100 dark:hover:bg-gray-700;
+  }
+  
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+  
+  .btn-lg {
+    @apply px-6 py-3 text-lg;
+  }
+  
+  .btn-icon {
+    @apply p-2;
+  }
+  
+  /* Inputs */
+  .input {
+    @apply w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent;
+  }
+  
+  .select {
+    @apply input appearance-none cursor-pointer;
+  }
+  
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  
+  .badge-success {
+    @apply badge bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400;
+  }
+  
+  .badge-warning {
+    @apply badge bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400;
+  }
+  
+  .badge-danger {
+    @apply badge bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400;
+  }
+  
+  .badge-info {
+    @apply badge bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400;
+  }
+  
+  .badge-neutral {
+    @apply badge bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400;
+  }
+  
+  /* Status indicators */
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+  
+  .status-dot-success {
+    @apply status-dot bg-green-500;
+  }
+  
+  .status-dot-warning {
+    @apply status-dot bg-yellow-500;
+  }
+  
+  .status-dot-danger {
+    @apply status-dot bg-red-500;
+  }
+  
+  .status-dot-info {
+    @apply status-dot bg-blue-500;
+  }
+  
+  .status-dot-pulse {
+    @apply animate-pulse;
+  }
+  
+  /* Alerts */
+  .alert {
+    @apply flex items-start gap-3 p-4 rounded-lg;
+  }
+  
+  .alert-success {
+    @apply alert bg-green-100 dark:bg-green-900/30 border border-green-200 dark:border-green-800;
+  }
+  
+  .alert-warning {
+    @apply alert bg-yellow-100 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800;
+  }
+  
+  .alert-danger {
+    @apply alert bg-red-100 dark:bg-red-900/30 border border-red-200 dark:border-red-800;
+  }
+  
+  .alert-info {
+    @apply alert bg-blue-100 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800;
+  }
+  
+  /* Tables */
+  .table {
+    @apply w-full;
+  }
+  
+  .table th {
+    @apply text-left py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700;
+  }
+  
+  .table td {
+    @apply py-3 px-4 border-b border-gray-100 dark:border-gray-800;
+  }
+  
+  .table tbody tr:hover {
+    @apply bg-gray-50 dark:bg-gray-800/50;
+  }
+  
+  /* Tooltips */
+  .tooltip {
+    @apply absolute z-50 px-2 py-1 text-xs text-white bg-gray-900 rounded shadow-lg;
+  }
+  
+  /* Loading states */
+  .skeleton {
+    @apply animate-pulse bg-gray-200 dark:bg-gray-700 rounded;
+  }
+  
+  .spinner {
+    @apply w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin;
+  }
+  
+  /* Gradient backgrounds */
+  .gradient-primary {
+    @apply bg-gradient-to-r from-purple-500 to-blue-500;
+  }
+  
+  .gradient-success {
+    @apply bg-gradient-to-r from-green-400 to-emerald-500;
+  }
+  
+  .gradient-danger {
+    @apply bg-gradient-to-r from-red-400 to-rose-500;
+  }
+}
+
+/* Utility classes */
+@layer utilities {
+  /* Text utilities */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-500 to-blue-500;
+  }
+  
+  /* Animation utilities */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+  
+  .animate-slide-down {
+    animation: slideDown 0.3s ease-out;
+  }
+  
+  /* Glass effect */
+  .glass {
+    @apply bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg;
+  }
+  
+  /* Shadow utilities */
+  .shadow-glow {
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.15);
+  }
+  
+  .shadow-glow-success {
+    box-shadow: 0 0 40px rgba(34, 197, 94, 0.15);
+  }
+  
+  .shadow-glow-danger {
+    box-shadow: 0 0 40px rgba(239, 68, 68, 0.15);
+  }
+}
+
+/* Keyframe animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Chart customizations */
+.recharts-tooltip-wrapper {
+  @apply !outline-none;
+}
+
+.recharts-default-tooltip {
+  @apply !bg-gray-900 !border-none !rounded-lg !shadow-lg;
+}
+
+.recharts-tooltip-label {
+  @apply !text-gray-300 !font-medium;
+}
+
+.recharts-tooltip-item {
+  @apply !text-white;
+}
+
+/* Dark mode transitions */
+html {
+  @apply transition-colors duration-200;
+}
+
+/* Custom focus styles */
+*:focus-visible {
+  @apply outline-none ring-2 ring-purple-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900;
+}
+
+/* Selection colors */
+::selection {
+  @apply bg-purple-500/30;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

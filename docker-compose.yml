@@ -1,0 +1,244 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: defi-agents-postgres
+    environment:
+      POSTGRES_USER: defi_agents
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-defi_agents_secret}
+      POSTGRES_DB: defi_agents
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U defi_agents"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - defi-agents-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: defi-agents-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - defi-agents-network
+
+  # Weaviate Vector Database (for agent memory)
+  weaviate:
+    image: semitechnologies/weaviate:1.23.0
+    container_name: defi-agents-weaviate
+    environment:
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
+      PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
+      DEFAULT_VECTORIZER_MODULE: 'none'
+      CLUSTER_HOSTNAME: 'node1'
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+    ports:
+      - "8080:8080"
+    networks:
+      - defi-agents-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: defi-agents-backend
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://defi_agents:${DB_PASSWORD:-defi_agents_secret}@postgres:5432/defi_agents
+      - REDIS_URL=redis://redis:6379
+      - WEAVIATE_URL=http://weaviate:8080
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - RPC_URL=${RPC_URL:-http://hardhat:8545}
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      weaviate:
+        condition: service_started
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - defi-agents-network
+
+  # Agent Service
+  agents:
+    build:
+      context: ./agents
+      dockerfile: Dockerfile
+    container_name: defi-agents-agents
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://defi_agents:${DB_PASSWORD:-defi_agents_secret}@postgres:5432/defi_agents
+      - REDIS_URL=redis://redis:6379
+      - WEAVIATE_URL=http://weaviate:8080
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - RPC_URL=${RPC_URL:-http://hardhat:8545}
+      - PRIVATE_KEY=${PRIVATE_KEY}
+    volumes:
+      - ./agents:/app
+    depends_on:
+      - backend
+      - weaviate
+    command: python -m crews.orchestrator
+    networks:
+      - defi-agents-network
+    profiles:
+      - agents
+
+  # Celery Worker (background tasks)
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: defi-agents-celery-worker
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://defi_agents:${DB_PASSWORD:-defi_agents_secret}@postgres:5432/defi_agents
+      - REDIS_URL=redis://redis:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - redis
+      - postgres
+    command: celery -A services.tasks worker --loglevel=info
+    volumes:
+      - ./backend:/app
+    networks:
+      - defi-agents-network
+
+  # Celery Beat (scheduled tasks)
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: defi-agents-celery-beat
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://defi_agents:${DB_PASSWORD:-defi_agents_secret}@postgres:5432/defi_agents
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+      - celery-worker
+    command: celery -A services.tasks beat --loglevel=info
+    volumes:
+      - ./backend:/app
+    networks:
+      - defi-agents-network
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: defi-agents-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    depends_on:
+      - backend
+    command: npm run dev -- --host 0.0.0.0
+    networks:
+      - defi-agents-network
+
+  # Hardhat Node (local blockchain for development)
+  hardhat:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    container_name: defi-agents-hardhat
+    ports:
+      - "8545:8545"
+    command: npx hardhat node --hostname 0.0.0.0
+    networks:
+      - defi-agents-network
+    profiles:
+      - dev
+
+  # Hardhat with Mainnet Fork
+  hardhat-fork:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    container_name: defi-agents-hardhat-fork
+    environment:
+      - MAINNET_RPC_URL=${MAINNET_RPC_URL}
+    ports:
+      - "8545:8545"
+    command: npx hardhat node --hostname 0.0.0.0 --fork ${MAINNET_RPC_URL}
+    networks:
+      - defi-agents-network
+    profiles:
+      - fork
+
+  # Prometheus (metrics)
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: defi-agents-prometheus
+    volumes:
+      - ./scripts/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - defi-agents-network
+    profiles:
+      - monitoring
+
+  # Grafana (visualization)
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: defi-agents-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./scripts/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - defi-agents-network
+    profiles:
+      - monitoring
+
+volumes:
+  postgres_data:
+  redis_data:
+  weaviate_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  defi-agents-network:
+    driver: bridge
